@@ -11,4 +11,4 @@ $target = Join-Path $KenshiPath "mods\AlarmBell"
 New-Item -ItemType Directory -Force $target | Out-Null
 Copy-Item "src\bin\Release\net11.0\AlarmBell.dll", "mod\meitou.json", "mod\AlarmBell.mod", "mod\alarm.wav", "mod\clear.wav" $target -Force
 Copy-Item "mod\icons" $target -Recurse -Force
-Write-Host "Installed to $target. Enable AlarmBell in the launcher's mod list, then press Play (not Continue)." -ForegroundColor Green
+Write-Host "Installed to $target. Enable AlarmBell in the launcher's mod list, then click Main menu (not Continue)." -ForegroundColor Green
