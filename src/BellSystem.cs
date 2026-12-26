@@ -35,6 +35,9 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
     readonly Dictionary<ulong, Called> _called = [];
     readonly Backpacks _backpacks = new(population);
     bool _ringing, _reminded;
+
+    // For my other mods, which leave people alone while it rings
+    internal static volatile bool Ringing;
     long _nextCheck, _lastEnemy;
 
     // Someone the bell has called: what they had before, and the order they got
@@ -63,6 +66,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
     {
         _nextCheck = 0;
         _lastEnemy = world.Tick;
+        Ringing = _ringing;
         Publish();
     }
 
@@ -99,6 +103,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
             _backpacks.Pause();
             _lastEnemy = world.Tick;
             _nextCheck = world.Tick + CheckEveryTicks;
+            Ringing = true;
             if (!Call(world))
             {
                 _ringing = false;
@@ -106,6 +111,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
             }
         }
         else AllClear(world);
+        Ringing = _ringing;
         Publish();
     }
 
