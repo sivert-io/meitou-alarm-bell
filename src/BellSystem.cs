@@ -24,6 +24,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
     const float BaseRange = 1500;       // this close to one of your buildings counts as at the base
     const float EnemyRange = 4000;
     const int PerHouse = 12;
+    const float BagRange = 400;         // fighters put their backpack down this close to a building, not out in the open
     const long QuietTicks = 30 * 60;    // this long without an enemy near: remind the player that the bell still rings
 
     const CharacterOrders Switches = CharacterOrders.Jobs | CharacterOrders.AllJobsOff | CharacterOrders.Passive;
@@ -32,6 +33,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
 
     readonly Dictionary<ulong, BellRole> _picked = [];
     readonly Dictionary<ulong, Called> _called = [];
+    readonly Backpacks _backpacks = new(population);
     bool _ringing, _reminded;
     long _nextCheck, _lastEnemy;
 
@@ -48,6 +50,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
         public string? House;
         public Vector3 Point;
         public bool WasDown;
+        public bool BagSeen;                // their backpack was put down, or they kept it
         public bool Released;               // the player gave them an order of their own, so the bell leaves them be
         public int Sent;                    // times sent back to their place without getting there
     }
@@ -66,7 +69,11 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
     public void SlowWorld(World world)
     {
         Test(world);
-        if (_ringing && world.Tick % LookEveryTicks == 0) KeepPosts(world);
+        if (world.Tick % LookEveryTicks == 0)
+        {
+            if (_ringing) KeepPosts(world);
+            else if (_backpacks.Any) _backpacks.Fetch(world, People(world).ToDictionary(p => p.Lasting, p => (p.Slot, p.Cold, Free(p.Cold))));
+        }
         if (!_ringing || world.Tick < _nextCheck) return;
         _nextCheck = world.Tick + CheckEveryTicks;
         Call(world);
@@ -89,6 +96,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
         if (on)
         {
             _reminded = false;
+            _backpacks.Pause();
             _lastEnemy = world.Tick;
             _nextCheck = world.Tick + CheckEveryTicks;
             if (!Call(world))
@@ -165,6 +173,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
     // Once an order is done people see to themselves, and may wander off to eat. When they stand idle away from their place, they're sent back
     void KeepPosts(World world)
     {
+        List<BuildSite>? buildings = null;
         foreach (var person in People(world))
         {
             if (!_called.TryGetValue(person.Lasting, out var called) || called.Released) continue;
@@ -173,6 +182,15 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
             {
                 called.WasDown = true;
                 continue;
+            }
+            if (called is { Fights: true, BagSeen: false } && AlarmBellMod.Settings.DropBackpacks)
+            {
+                buildings ??= world.Buildings.All.Where(b => b.Complete && b.Owner == world.Player.Faction).ToList();
+                if (buildings.Exists(b => Flat(b.Position, person.Position) < BagRange))
+                {
+                    called.BagSeen = true;
+                    _backpacks.PutDown(world, person.Slot, person.Cold, person.Lasting, called.Idle, called.Stood);
+                }
             }
             if (called.WasDown) continue;       // just back up, with an order of the game's own: Call gives them a place first
             if (person.Cold.OrderQueue.Front is not null)
@@ -354,7 +372,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
     void AllClear(World world)
     {
         foreach (var person in People(world))
-            if (_called.TryGetValue(person.Lasting, out var called)) GiveBack(world, person.Slot, person.Cold, called, walkBack: true);
+            if (_called.TryGetValue(person.Lasting, out var called)) GiveBack(world, person.Slot, person.Cold, called, walkBack: !_backpacks.Waiting(person.Lasting));
         _called.Clear();
     }
 
@@ -421,7 +439,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
     public void Write(Stream stream)
     {
         using var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true);
-        w.Write(1);
+        w.Write(2);
         w.Write(_picked.Count);
         foreach (var (id, role) in _picked.OrderBy(p => p.Key))
         {
@@ -443,14 +461,18 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
             w.Write(c.Released);
             w.Write(c.Turret ?? "");
             w.Write(c.House ?? "");
+            w.Write(c.BagSeen);
         }
+        _backpacks.Write(w);
     }
 
     public void Read(Stream stream)
     {
         using var r = new BinaryReader(stream, System.Text.Encoding.UTF8, leaveOpen: true);
-        if (r.ReadInt32() != 1) return;
+        int version = r.ReadInt32();
+        if (version is not (1 or 2)) return;
         _picked.Clear();
+        _backpacks.Clear();
         for (int i = r.ReadInt32(); i > 0; i--) _picked[r.ReadUInt64()] = r.ReadByte() == (byte)BellRole.Fight ? BellRole.Fight : BellRole.Hide;
         _ringing = r.ReadBoolean();
         _called.Clear();
@@ -460,18 +482,20 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
             {
                 Before = (CharacterOrders)r.ReadUInt16() & Switches, Given = (CharacterOrders)r.ReadUInt16() & Switches, Stood = Get(r), Point = Get(r),
                 Idle = r.ReadBoolean(), Fights = r.ReadBoolean(), WasDown = r.ReadBoolean(), Released = r.ReadBoolean(), Turret = Text(r), House = Text(r),
+                BagSeen = version > 1 && r.ReadBoolean(),
             };
         }
+        if (version > 1) _backpacks.Read(r);
     }
 
-    static void Put(BinaryWriter w, Vector3 v)
+    internal static void Put(BinaryWriter w, Vector3 v)
     {
         w.Write(v.X);
         w.Write(v.Y);
         w.Write(v.Z);
     }
 
-    static Vector3 Get(BinaryReader r) => new(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+    internal static Vector3 Get(BinaryReader r) => new(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
 
     static string? Text(BinaryReader r) => r.ReadString() is { Length: > 0 } s ? s : null;
 

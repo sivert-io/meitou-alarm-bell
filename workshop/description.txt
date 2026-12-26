@@ -32,7 +32,7 @@ Press [b]N[/b], or click [b]Bell[/b] above the Command Dock in the bottom right.
 [img]https://raw.githubusercontent.com/sivert-io/meitou-alarm-bell/main/images/ab_1_bell.jpg[/img]
 
 [h3]2. Fighters take their posts[/h3]
-Up to half of them go to your turrets. The rest stand inside the gate closest to the enemy. No gate? They stand outside a house instead.
+Up to half of them go to your turrets. The rest stand inside the gate closest to the enemy. No gate? They stand outside a house instead. Fighters also put down a backpack that slows them down, and pick it up again after the all clear. Bolts and first aid kits stay on them.
 [img]https://raw.githubusercontent.com/sivert-io/meitou-alarm-bell/main/images/ab_2_gate.jpg[/img]
 
 [h3]3. Everyone else hides[/h3]
@@ -47,13 +47,14 @@ Right-click one of your people and pick [b]On alarm: fight[/b] or [b]On alarm: h
 Press [b]N[/b] again, or click [b]All clear[/b], and everyone goes back to work. You get a message when there are no enemies left near your base.
 [img]https://raw.githubusercontent.com/sivert-io/meitou-alarm-bell/main/images/ab_5_all_clear.jpg[/img]
 
-You can change how good someone has to be to fight, turn off turret duty and mute the bell under [b]Settings, Mods[/b]. The key is in the game's controls.
+You can change how good someone has to be to fight, turn off turret duty and the backpack part, and mute the bell under [b]Settings, Mods[/b]. The key is in the game's controls.
 
 [hr][/hr]
 
 [h2]Good to know[/h2]
 [list]
 [*]It calls people who are near a building of yours. Squads out travelling keep going, and join in if they come home while the bell rings.
+[*]A fighter keeps the backpack on if the bolts for their crossbow don't fit anywhere else, or if their only weapon is in it.
 [*]No houses? Workers stay where they are, but keep out of the fight.
 [*]If you give someone an order during the alarm, the bell leaves them alone until the all clear.
 [*]People who are knocked out, in bed or carrying someone are called when they're free again.

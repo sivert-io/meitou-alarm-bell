@@ -35,7 +35,7 @@ Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Ken
 
 ![The Bell button above the Command Dock](images/ab_1_bell.jpg)
 
-**2. Fighters take their posts.** Up to half of them go to your turrets. The rest stand inside the gate closest to the enemy. No gate? They stand outside a house instead.
+**2. Fighters take their posts.** Up to half of them go to your turrets. The rest stand inside the gate closest to the enemy. No gate? They stand outside a house instead. Fighters also put down a backpack that slows them down, and pick it up again after the all clear. Bolts and first aid kits stay on them.
 
 ![Two of the fighters waiting at the gate](images/ab_2_gate.jpg)
 
@@ -51,11 +51,12 @@ Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Ken
 
 ![Portraits with swords on those who fight and a house on those who hide](images/ab_5_all_clear.jpg)
 
-You can change how good someone has to be to fight, turn off turret duty and mute the bell under **Settings, Mods**. The key is in the game's controls.
+You can change how good someone has to be to fight, turn off turret duty and the backpack part, and mute the bell under **Settings, Mods**. The key is in the game's controls.
 
 ## Good to know
 
 - It calls people who are near a building of yours. Squads out travelling keep going, and join in if they come home while the bell rings.
+- A fighter keeps the backpack on if the bolts for their crossbow don't fit anywhere else, or if their only weapon is in it.
 - No houses? Workers stay where they are, but keep out of the fight.
 - If you give someone an order during the alarm, the bell leaves them alone until the all clear.
 - People who are knocked out, in bed or carrying someone are called when they're free again.

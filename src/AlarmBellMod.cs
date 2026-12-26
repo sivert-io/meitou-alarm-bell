@@ -35,6 +35,9 @@ public sealed class AlarmBellSettings
     [Setting("Man the turrets", Hint = "Up to half of your fighters go to the turrets, the best shots first")]
     public bool Turrets { get; set; } = true;
 
+    [Setting("Drop heavy backpacks", Hint = "Fighters put down a backpack that slows them down, and fetch it after the all clear. They keep bolts and first aid kits on them")]
+    public bool DropBackpacks { get; set; } = true;
+
     [Setting("Bell sound", Hint = "Play a bell when you ring it")]
     public bool Sound { get; set; } = true;
 }
