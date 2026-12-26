@@ -1,0 +1,96 @@
+![Meitou Alarm Bell](images/banner.jpg)
+
+# Meitou Alarm Bell
+
+Ring a bell when raiders come. Your fighters go to the turrets and the gate, and everyone else runs inside. Ring it again and they go back to work.
+
+| | |
+|---|---|
+| **Tested on** | Meitou 0.39.1 and 0.45.0 |
+| **License** | [PolyForm Noncommercial 1.0.0](LICENSE.md) |
+
+An unofficial community mod for [Meitou](https://github.com/VlcekM/MeitouClient), the open-source Kenshi client. The Meitou team didn't make it and doesn't endorse it.
+
+## Install
+
+The Steam Workshop page isn't up yet, so for now you get it here.
+
+1. Download **AlarmBell.zip** from the [latest release](https://github.com/sivert-io/meitou-alarm-bell/releases/latest).
+2. Unzip it into Kenshi's `mods` folder, so you get `Kenshi\mods\AlarmBell\AlarmBell.dll`. With Steam that's usually `C:\Program Files (x86)\Steam\steamapps\common\Kenshi\mods`.
+3. Enable **AlarmBell** in the Meitou launcher's mod list.
+4. Start with **Play** and load your save. **Continue** loads the mods the save was made with, so a newly enabled mod won't load.
+
+To update, close the game and unzip the new release over the old folder. The game locks the mod while it runs.
+
+<details>
+<summary><b>Build from source</b></summary>
+
+Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Kenshi's `mods\AlarmBell`. Set `KENSHI_PATH` or pass `-KenshiPath` if Kenshi isn't in Steam's default folder.
+
+</details>
+
+## How to use it
+
+**1. Ring the bell.** Press **N**, or click **Bell** above the Command Dock in the bottom right. Everyone's portrait shows what they do: crossed swords for those who fight, a house for those who hide.
+
+![The Bell button above the Command Dock](images/ab_1_bell.jpg)
+
+**2. Fighters take their posts.** Up to half of them go to your turrets. The rest stand inside the gate closest to the enemy. No gate? They stand outside a house instead.
+
+![Two of the fighters waiting at the gate](images/ab_2_gate.jpg)
+
+**3. Everyone else hides.** They spread out over your houses and stay there until the all clear.
+
+![Four workers waiting inside a house](images/ab_3_hiding.jpg)
+
+**4. Pick who fights.** Right-click one of your people and pick **On alarm: fight** or **On alarm: hide**. Their character panel shows which one they do. **Make jailer** in the picture comes from my Recruit mod.
+
+![On alarm: hide in the right-click menu](images/ab_4_pick.jpg)
+
+**5. Ring the all clear.** Press **N** again, or click **All clear**, and everyone goes back to work. You get a message when there are no enemies left near your base.
+
+![Portraits with swords on those who fight and a house on those who hide](images/ab_5_all_clear.jpg)
+
+You can change how good someone has to be to fight, turn off turret duty and mute the bell under **Settings, Mods**. The key is in the game's controls.
+
+## Good to know
+
+- It calls people who are near a building of yours. Squads out travelling keep going, and join in if they come home while the bell rings.
+- No houses? Workers stay where they are, but keep out of the fight.
+- If you give someone an order during the alarm, the bell leaves them alone until the all clear.
+- People who are knocked out, in bed or carrying someone are called when they're free again.
+- **Ring the all clear before you remove the mod.** Otherwise jobs stay switched off, and you have to turn them on yourself.
+
+## Something not working?
+
+- Check that the mod is on in the launcher, and that you started with **Play**.
+- N does nothing? Something else may already use the key. Click **Bell** instead, or pick another key in the game's controls.
+- Still stuck? [Open an issue](https://github.com/sivert-io/meitou-alarm-bell/issues) with your Meitou version and what you see. A screenshot helps a lot.
+
+<details>
+<summary><b>Releasing (for maintainers)</b></summary>
+
+- **GitHub:** push a tag like `v0.2.0`. GitHub Actions builds the mod and attaches the zip to a release.
+- **Steam Workshop:** run `.\publish.ps1 -User <steam name> -Note "What changed"`. It needs [SteamCMD](https://developer.valvesoftware.com/wiki/SteamCMD) and asks you to sign in. The first run creates a private item and saves its id in `workshop/id.txt` (commit it). Add `-Public` to make it public. An optional `workshop/preview.png` (under 1 MB) becomes the Workshop picture.
+
+</details>
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md). Free to use, share and change for anything noncommercial. Commercial use isn't allowed.
+
+## My other mods
+
+Each mod works on its own. [Get them all in one collection.](https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187)
+
+[![Meitou Work Manager](https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/banner.jpg)](https://github.com/sivert-io/meitou-work-manager)
+
+**[Meitou Work Manager](https://github.com/sivert-io/meitou-work-manager)**: Puts everyone in your base on the job they're best at.
+
+[![Meitou Alt Overview](https://raw.githubusercontent.com/sivert-io/meitou-alt-overview/main/images/banner.jpg)](https://github.com/sivert-io/meitou-alt-overview)
+
+**[Meitou Alt Overview](https://github.com/sivert-io/meitou-alt-overview)**: Hold Alt to see what every farm and machine is doing.
+
+[![Meitou Recruit](https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/banner.jpg)](https://github.com/sivert-io/meitou-recruit)
+
+**[Meitou Recruit](https://github.com/sivert-io/meitou-recruit)**: Pay people to join, or turn your prisoners into recruits.

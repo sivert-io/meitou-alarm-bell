@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>AlarmBell</AssemblyName>
+    <!-- Drawing the icons on the HUD goes through the game's own canvas, which mods only reach this way -->
+    <MeitouPublicized>true</MeitouPublicized>
+    <RootNamespace>AlarmBell</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Match the installed game's version -->
+    <PackageReference Include="Meitou.References" Version="0.39.0" />
+  </ItemGroup>
+</Project>
