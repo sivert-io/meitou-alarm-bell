@@ -1,7 +1,7 @@
 [h1]Alarm Bell[/h1]
 Ring a bell when raiders come. Your fighters go to the turrets and the gate, and everyone else runs inside. Ring it again and they go back to work.
 
-[b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client. Tested on Meitou 0.39.1 and 0.45.0.
+[b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client. Tested on Meitou 0.39.1, 0.45.0 and 0.51.0.
 
 [hr][/hr]
 
