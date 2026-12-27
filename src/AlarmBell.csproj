@@ -5,12 +5,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <DebugType>none</DebugType>
     <AssemblyName>AlarmBell</AssemblyName>
-    <!-- Drawing the icons on the HUD goes through the game's own canvas, which mods only reach this way -->
+    <!-- The heavy backpacks and the icons use parts of the game that mods only reach this way -->
     <MeitouPublicized>true</MeitouPublicized>
     <RootNamespace>AlarmBell</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Match the installed game's version -->
-    <PackageReference Include="Meitou.References" Version="0.39.0" />
+    <!-- The first package with pictures for mods. Icons.cs checks for them, so 0.39 still works -->
+    <PackageReference Include="Meitou.References" Version="0.51.0" />
   </ItemGroup>
 </Project>

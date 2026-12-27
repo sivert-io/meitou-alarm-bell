@@ -37,7 +37,7 @@ sealed class BellUi(ModContext context) : IUiExtension
                 ? $"{view.Fighting} fighting, {view.Hiding} hiding. Press to send everyone back to work"
                 : "Alarm bell: fighters defend the base, everyone else runs inside";
             string label = view.Ringing ? "All clear" : "Bell";
-            bool icons = _icons.Works(canvas);
+            bool icons = _icons.Works;
             bool pressed = canvas.Button("bell-pill", rect, icons ? "" : label, selected: view.Ringing, tooltip: tip);
             if (pressed) Ring(context);
             if (icons) _icons.Label(canvas, rect, view.Ringing ? "ringing" : "bell", label, view.Ringing ? canvas.Tokens.PaperLight : canvas.Tokens.Main);
@@ -47,7 +47,7 @@ sealed class BellUi(ModContext context) : IUiExtension
         context.MeitouUi.AddPortraitOverlay((_, person, canvas, frame) =>
         {
             var view = BellSystem.Published;
-            if (view.Ringing && view.Called.TryGetValue(person.LastingId.Value, out bool fights) && _icons.Works(canvas))
+            if (view.Ringing && view.Called.TryGetValue(person.LastingId.Value, out bool fights) && _icons.Works)
                 _icons.Badge(canvas, frame, fights ? "fight" : "hide");
         });
     }
