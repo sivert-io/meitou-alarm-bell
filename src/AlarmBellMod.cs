@@ -13,6 +13,7 @@ public sealed class AlarmBellMod : IMod
 
     public void Initialize(ModContext context)
     {
+        Look.Warm();
         context.AddSettings(Settings);
         context.RegisterCommand("alarmbell.ring", new RingCodec());
         context.RegisterCommand("alarmbell.role", new RoleCodec());

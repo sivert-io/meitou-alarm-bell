@@ -38,7 +38,7 @@ sealed class BellUi(ModContext context) : IUiExtension
                 : "Alarm bell: fighters defend the base, everyone else runs inside";
             string label = view.Ringing ? "All clear" : "Bell";
             bool icons = _icons.Works;
-            bool pressed = canvas.Button("bell-pill", rect, icons ? "" : label, selected: view.Ringing, tooltip: tip);
+            bool pressed = Look.Option(canvas, "bell-pill", rect, icons ? "" : label, view.Ringing, tip);
             if (pressed) Ring(context);
             if (icons) _icons.Label(canvas, rect, view.Ringing ? "ringing" : "bell", label, view.Ringing ? canvas.Tokens.PaperLight : canvas.Tokens.Main);
             return pressed;
