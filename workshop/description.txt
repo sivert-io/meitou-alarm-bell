@@ -3,83 +3,47 @@ Ring a bell when raiders come. Your fighters go to the turrets and the gate, and
 
 [b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client. Tested on Meitou 0.59.2.
 
+[img]https://raw.githubusercontent.com/sivert-io/meitou-alarm-bell/main/images/ab_2_gate.jpg[/img]
+
+[b]For more details, pictures and help, visit [url=https://mods.sivert.io/alarm-bell]mods.sivert.io/alarm-bell[/url][/b]
+
+[hr][/hr]
+
+[h2]What it does[/h2]
+[list]
+[*][b]Calls the whole base.[/b] Everyone near one of your buildings drops what they're doing. Squads out travelling keep going.
+[*][b]Fighters take their posts.[/b] Up to half of them go to your turrets. The rest stand inside the gate closest to the enemy.
+[*][b]Everyone else hides.[/b] They run into your houses and stay there.
+[*][b]You can pick who fights.[/b] Right-click someone and choose fight or hide.
+[/list]
+
+[h2]How to start[/h2]
+Press [b]N[/b], or click [b]Bell[/b] above the command dock in the bottom right. Press it again for the all clear.
+
+Ring the all clear before you remove the mod. Otherwise jobs stay switched off, and you have to turn them on yourself.
+
+[hr][/hr]
+
+[h2]Works with[/h2]
+[list]
+[*][b]My other mods:[/b] all twelve work together. Each one works on its own too.
+[*][b]Fiefdom:[/b] the bell only calls your own squads. Townspeople do what Fiefdom tells them.
+[/list]
+Tested with Fiefdom 1.1.1. Does something clash with another mod? Tell me in a comment, and I'll look at it.
+
 [hr][/hr]
 
 [h2]Install[/h2]
 [olist]
 [*]Get [url=https://github.com/VlcekM/MeitouClient]Meitou[/url] if you don't have it. This mod does nothing in normal Kenshi.
-[*]Subscribe here.
-[*]Turn on [b]AlarmBell[/b] in the Meitou launcher's mod list.
-[*]Click [b]Main menu[/b] in the launcher and load your save from there. Don't use Continue the first time: it loads the mods your save was made with, so this one won't be on.
+[*]Subscribe here, and turn on [b]AlarmBell[/b] in the Meitou launcher's mod list.
+[*]Click [b]Main menu[/b] in the launcher and load your save from there. Don't use Continue the first time, or the mod won't be on.
 [/olist]
-[img]https://raw.githubusercontent.com/sivert-io/meitou-alarm-bell/main/images/launcher.jpg[/img]
+
+Still not working? Look at [url=https://mods.sivert.io/alarm-bell]the mod's page[/url], or leave a comment with your Meitou version and what you see.
 
 [hr][/hr]
-
-[h2]Features[/h2]
-[list]
-[*][b]Calls the whole base.[/b] Everyone near one of your buildings drops what they're doing.
-[*][b]Fighters take their posts.[/b] Up to half of them go to your turrets. The rest stand inside the gate closest to the enemy.
-[*][b]Everyone else hides.[/b] They run into your houses and stay out of the fight.
-[*][b]You can pick who fights.[/b] The mod goes by how good someone is in a fight, but you can choose yourself.
-[*][b]Back to work after.[/b] Ring it again and they all go back to the work they had.
-[/list]
-
-[hr][/hr]
-
-[h2]How to use it[/h2]
-[h3]1. Ring the bell[/h3]
-Press [b]N[/b], or click [b]Bell[/b] above the Command Dock in the bottom right. Everyone's portrait shows what they do: crossed swords for those who fight, a house for those who hide.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-alarm-bell/main/images/ab_1_bell.jpg[/img]
-
-[h3]2. Fighters take their posts[/h3]
-Up to half of them go to your turrets. The rest stand inside the gate closest to the enemy. No gate? They stand outside a house instead. Fighters also put down a backpack that slows them down, and pick it up again after the all clear. Bolts and first aid kits stay on them.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-alarm-bell/main/images/ab_2_gate.jpg[/img]
-
-[h3]3. Everyone else hides[/h3]
-They spread out over your houses and stay there until the all clear.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-alarm-bell/main/images/ab_3_hiding.jpg[/img]
-
-[h3]4. Pick who fights[/h3]
-Right-click one of your people and pick [b]On alarm: fight[/b] or [b]On alarm: hide[/b]. Their character panel shows which one they do. [b]Make jailer[/b] in the picture comes from my Recruit mod.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-alarm-bell/main/images/ab_4_pick.jpg[/img]
-
-[h3]5. Ring the all clear[/h3]
-Press [b]N[/b] again, or click [b]All clear[/b], and everyone goes back to work. You get a message when there are no enemies left near your base.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-alarm-bell/main/images/ab_5_all_clear.jpg[/img]
-
-You can change how good someone has to be to fight, turn off turret duty and the backpack part, and mute the bell under [b]Settings, Mods[/b]. The key is in the game's controls.
-
-[hr][/hr]
-
-[h2]Good to know[/h2]
-[list]
-[*]It calls people who are near a building of yours. Squads out travelling keep going, and join in if they come home while the bell rings.
-[*]A fighter keeps the backpack on if the bolts for their crossbow don't fit anywhere else, or if their only weapon is in it.
-[*]No houses? Workers stay where they are, but keep out of the fight.
-[*]If you give someone an order during the alarm, the bell leaves them alone until the all clear.
-[*]People who are knocked out, in bed or carrying someone are called when they're free again.
-[*][b]Ring the all clear before you remove the mod.[/b] Otherwise jobs stay switched off, and you have to turn them on yourself.
-[/list]
-
-[hr][/hr]
-
-[h2]Something not working?[/h2]
-[list]
-[*]Check that the mod is on in the launcher, and that you started with [b]Main menu[/b], not Continue.
-[*]N does nothing? Something else may already use the key. Click [b]Bell[/b] instead, or pick another key in the game's controls.
-[*]Still stuck? Leave a comment with your Meitou version and what you see. A screenshot helps a lot. You can also [url=https://github.com/sivert-io/meitou-alarm-bell/issues]report it on GitHub[/url].
-[/list]
-
-[hr][/hr]
-
-[h2]My other mods[/h2]
-Each mod works on its own. [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187]See them all in one collection.[/url]
 
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187][img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/collection.jpg[/img][/url]
-
-[hr][/hr]
-
-Guide with pictures and clips: [url=https://mods.sivert.io/alarm-bell]mods.sivert.io/alarm-bell[/url]
-Source: [url=https://github.com/sivert-io/meitou-alarm-bell]github.com/sivert-io/meitou-alarm-bell[/url]
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187]All my mods in one collection[/url] - [url=https://github.com/sivert-io/meitou-alarm-bell]Source code[/url]
 Unofficial. The Meitou team didn't make it and doesn't endorse it.

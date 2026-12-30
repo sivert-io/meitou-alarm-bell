@@ -72,6 +72,7 @@ You can change how good someone has to be to fight, turn off turret duty and the
 - If you give someone an order during the alarm, the bell leaves them alone until the all clear.
 - People who are knocked out, in bed or carrying someone are called when they're free again.
 - **Ring the all clear before you remove the mod.** Otherwise jobs stay switched off, and you have to turn them on yourself.
+- Works with the Fiefdom mod. The bell only calls your own squads.
 
 ## Something not working?
 
