@@ -236,6 +236,9 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
     static bool Ours(CharacterCold cold, Called called) => cold.OrderQueue.Front is { } order && (order.Row == TaskType.UseTurret
         ? order.Site == called.Turret : order.Row == TaskType.MoveCusOrdered && Flat(order.Point, called.Point) < 1);
 
+    // Squads that run themselves, like the townspeople in the Fiefdom mod, get their orders from whoever runs them
+    static bool Led(World world, CharacterCold cold) => world.Squads.Find(cold.SquadId) is not { Independent: true };
+
     // The player's living people, no animals, prisoners or slaves, in slot order
     static IEnumerable<Person> People(World world)
     {
@@ -243,7 +246,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
         for (int slot = 0; slot < table.HighWater; slot++)
         {
             if (table.Cold(slot) is not { IsPlayer: true, DiedTick: < 0, IsImprisoned: false } cold || cold.Faction != world.Player.Faction) continue;
-            if (SquadRegistry.IsAnimal(cold) || cold.SlaveState != 0) continue;
+            if (SquadRegistry.IsAnimal(cold) || cold.SlaveState != 0 || !Led(world, cold)) continue;
             var id = table.IdOf(slot);
             yield return new Person(slot, id, cold, world.LastingIds.GetOrGive(id).Value, table.Next[slot].Position, Level(cold));
         }
