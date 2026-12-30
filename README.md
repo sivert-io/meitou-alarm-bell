@@ -7,7 +7,7 @@ Ring a bell when raiders come. Your fighters go to the turrets and the gate, and
 | | |
 |---|---|
 | **Website** | [mods.sivert.io/alarm-bell](https://mods.sivert.io/alarm-bell) |
-| **Tested on** | Meitou 0.53.0 |
+| **Tested on** | Meitou 0.59.2 |
 | **License** | [PolyForm Noncommercial 1.0.0](LICENSE.md) |
 
 An unofficial community mod for [Meitou](https://github.com/VlcekM/MeitouClient), the open-source Kenshi client. The Meitou team didn't make it and doesn't endorse it.
