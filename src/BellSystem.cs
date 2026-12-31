@@ -14,7 +14,8 @@ namespace AlarmBell;
 
 // While the bell rings, everyone at the base has their jobs off and one order: a turret, a place by the gate, or a place indoors (with Passive on).
 // Their own switches, and where they stood if they had no work, are kept and given back at the all clear. Whoever comes home during the alarm is
-// called too, and so is someone who was knocked out once they're up. An order the player gives meanwhile is left alone
+// called too, and so is someone who was knocked out once they're up. An order the player gives meanwhile is left alone. Each base looks after
+// itself, so nobody walks to a town at the other end of the map
 sealed class BellSystem(PopulationSystem? population, string folder) : ITickSystem, IModSaveData, IWorldReady, IPausedCommandHandler
 {
     const int CheckEveryTicks = 60;
@@ -22,6 +23,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
     const float AtPost = 60;
     const int MostSent = 5;
     const float BaseRange = 1500;       // this close to one of your buildings counts as at the base
+    const float FarHouse = 6000;        // buildings without a house or gate, like a mine, belong to a base up to this far away
     const float EnemyRange = 4000;
     const int PerHouse = 12;
     const float BagRange = 400;         // fighters put their backpack down this close to a building, not out in the open
@@ -107,7 +109,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
             if (!Call(world))
             {
                 _ringing = false;
-                world.PostAll("Alarm bell: nobody is near a building of yours.");
+                world.PostAll("Alarm bell: there's nobody to call near your buildings.");
             }
         }
         else AllClear(world);
@@ -123,9 +125,10 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
         if (command.Role == BellRole.Auto) _picked.Remove(id);
         else _picked[id] = command.Role;
         // Changed during the alarm: they switch right away
-        if (_ringing && _called.TryGetValue(id, out var called) && called.Fights != Rules.Fights(command.Role, Level(cold)))
+        bool ignore = command.Role == BellRole.Ignore;
+        if (_ringing && _called.TryGetValue(id, out var called) && (ignore || called.Fights != Rules.Fights(command.Role, Level(cold))))
         {
-            GiveBack(world, slot, cold, called, walkBack: false);
+            GiveBack(world, slot, cold, called, walkBack: ignore && !_backpacks.Waiting(id));
             _called.Remove(id);
             Call(world);
         }
@@ -148,11 +151,10 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
                 if (!free) called.WasDown = true;
                 else if (called.WasDown && !called.Released) again.Add(person);
             }
-            else if (free && buildings.Exists(b => Flat(b.Position, person.Position) < BaseRange)) fresh.Add(person);
+            else if (free && _picked.GetValueOrDefault(person.Lasting) != BellRole.Ignore && buildings.Exists(b => Flat(b.Position, person.Position) < BaseRange)) fresh.Add(person);
         }
         if (fresh.Count + again.Count == 0) return _called.Count > 0;
 
-        var houses = Houses(world, buildings);
         foreach (var person in fresh)
         {
             _called[person.Lasting] = new Called
@@ -166,14 +168,49 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
         // Someone who lost their place gets a new one, so their old one is free, for them too
         foreach (var person in again) (_called[person.Lasting].Turret, _called[person.Lasting].House) = (null, null);
 
-        var all = fresh.Concat(again).OrderBy(p => p.Slot).ToList();
-        var fighters = all.Where(p => _called[p.Lasting].Fights).ToList();
-        foreach (var person in all.Where(p => !_called[p.Lasting].Fights)) Hide(world, person, houses);
-        if (AlarmBellMod.Settings.Turrets) ManTurrets(world, fighters, buildings);
-        Gather(world, fighters.Where(p => _called[p.Lasting].Turret is null).ToList(), buildings, houses);
+        var bases = Bases(world, buildings);
+        List<BuildSite> BaseOf(Called c) => bases.Count == 1 ? bases[0] : bases.MinBy(b => b.Min(s => Flat(s.Position, c.Stood)))!;
+        foreach (var town in fresh.Concat(again).OrderBy(p => p.Slot).GroupBy(p => BaseOf(_called[p.Lasting])).ToList())
+        {
+            var houses = Houses(world, town.Key);
+            var fighters = town.Where(p => _called[p.Lasting].Fights).ToList();
+            foreach (var person in town.Where(p => !_called[p.Lasting].Fights)) Hide(world, person, houses);
+            if (AlarmBellMod.Settings.Turrets) ManTurrets(world, fighters, town.Key, _called.Values.Count(c => c.Fights && BaseOf(c) == town.Key));
+            Gather(world, fighters.Where(p => _called[p.Lasting].Turret is null).ToList(), town.Key, houses);
+        }
         foreach (var person in again) _called[person.Lasting].WasDown = false;
         Publish();
         return true;
+    }
+
+    // The player's buildings, one list for each base
+    static List<List<BuildSite>> Bases(World world, List<BuildSite> buildings)
+    {
+        var bases = new List<List<BuildSite>>();
+        var left = new List<BuildSite>(buildings);
+        while (left.Count > 0)
+        {
+            var town = new List<BuildSite> { left[0] };
+            left.RemoveAt(0);
+            for (int i = 0; i < town.Count && left.Count > 0; i++)
+            {
+                var from = town[i].Position;
+                town.AddRange(left.Where(b => Flat(b.Position, from) < BaseRange * 2));
+                left.RemoveAll(b => Flat(b.Position, from) < BaseRange * 2);
+            }
+            bases.Add(town);
+        }
+        if (bases.Count < 2) return bases;
+
+        var safe = bases.Where(town => town.Exists(b => world.Fixtures.DoorsByBuilding[b.Id].Any())).ToList();
+        foreach (var mine in bases.Except(safe).ToList())
+        {
+            var (home, distance) = safe.Select(town => (town, town.Min(a => mine.Min(b => Flat(a.Position, b.Position))))).DefaultIfEmpty((mine, float.MaxValue)).MinBy(x => x.Item2);
+            if (distance > FarHouse) continue;
+            home.AddRange(mine);
+            bases.Remove(mine);
+        }
+        return bases;
     }
 
     // Once an order is done people see to themselves, and may wander off to eat. When they stand idle away from their place, they're sent back
@@ -296,12 +333,12 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
     }
 
     // At most half of the fighters, so the gate isn't left empty. A turret that can't be used (no power, someone on it) is skipped
-    void ManTurrets(World world, List<Person> fighters, List<BuildSite> buildings)
+    void ManTurrets(World world, List<Person> fighters, List<BuildSite> buildings, int allFighters)
     {
         if (population?.Data?.Db is not { } db || fighters.Count == 0) return;
         var taken = _called.Values.Select(c => c.Turret).Where(t => t is not null).ToHashSet();
         var free = buildings.Where(b => !taken.Contains(b.Id) && db.Find(b.Record)?.GetReferences("gun turret").Count > 0).ToList();
-        int room = (_called.Values.Count(c => c.Fights) + 1) / 2 - taken.Count;
+        int room = (allFighters + 1) / 2 - buildings.Count(b => taken.Contains(b.Id));
         foreach (var person in fighters.OrderByDescending(p => p.Cold.Stats?.Stored(StatsEnumerated.Turrets) ?? 0).ThenBy(p => p.Slot))
         {
             if (room <= 0) return;
@@ -482,7 +519,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
         if (version is not (1 or 2)) return;
         _picked.Clear();
         _backpacks.Clear();
-        for (int i = r.ReadInt32(); i > 0; i--) _picked[r.ReadUInt64()] = r.ReadByte() == (byte)BellRole.Fight ? BellRole.Fight : BellRole.Hide;
+        for (int i = r.ReadInt32(); i > 0; i--) _picked[r.ReadUInt64()] = (BellRole)r.ReadByte() is var role and (BellRole.Fight or BellRole.Ignore) ? role : BellRole.Hide;
         _ringing = r.ReadBoolean();
         _called.Clear();
         for (int i = r.ReadInt32(); i > 0; i--)

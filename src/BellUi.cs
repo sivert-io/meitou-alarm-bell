@@ -56,21 +56,27 @@ sealed class BellUi(ModContext context) : IUiExtension
 
     static BellRole Picked(CharacterSnapshot c) => BellSystem.Published.Picked.GetValueOrDefault(c.LastingId.Value);
 
+    static BellRole Does(CharacterSnapshot c) => Picked(c) switch
+    {
+        BellRole.Ignore => BellRole.Ignore,
+        var picked => Rules.Fights(picked, Rules.CombatLevel(c.StoredSkills)) ? BellRole.Fight : BellRole.Hide,
+    };
+
     IEnumerable<UiMenuVerb> MenuRows(UiMenuTargetContext menu)
     {
         if (menu.Target.Kind != UiMenuTargetKind.Character || menu.Target.Character is not { } person || !Mine(person)) return [];
-        bool fights = Rules.Fights(Picked(person), Rules.CombatLevel(person.StoredSkills));
-        var other = fights ? BellRole.Hide : BellRole.Fight;
-        return [new UiMenuVerb(fights ? "On alarm: hide" : "On alarm: fight",
-            () => context.Enqueue(new RoleCommand(person.Id, other) { Tick = context.Tick }))];
+        // The two they don't do now
+        var now = Does(person);
+        return new[] { BellRole.Fight, BellRole.Hide, BellRole.Ignore }.Where(role => role != now).Select(role => new UiMenuVerb(
+            role switch { BellRole.Fight => "On alarm: fight", BellRole.Hide => "On alarm: hide", _ => "On alarm: ignore" },
+            () => context.Enqueue(new RoleCommand(person.Id, role) { Tick = context.Tick })));
     }
 
     IEnumerable<UiCharacterLine> PanelLines(UiCharacterContext panel)
     {
         if (panel.Character is not { } person || !Mine(person)) return [];
-        var picked = Picked(person);
-        return [new UiCharacterLine("On alarm", Rules.Fights(picked, Rules.CombatLevel(person.StoredSkills)) ? "Fights" : "Hides", Tooltip:
-            picked == BellRole.Auto ? "Decided by how good they are in a fight. Change it in their right-click menu" : "You picked this. Change it in their right-click menu")];
+        return [new UiCharacterLine("On alarm", Does(person) switch { BellRole.Fight => "Fights", BellRole.Hide => "Hides", _ => "Ignores it" }, Tooltip:
+            Picked(person) == BellRole.Auto ? "Decided by how good they are in a fight. Change it in their right-click menu" : "You picked this. Change it in their right-click menu")];
     }
 }
 

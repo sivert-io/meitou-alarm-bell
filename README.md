@@ -54,7 +54,7 @@ Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Ken
 
 ![Four workers waiting inside a house](images/ab_3_hiding.jpg)
 
-**4. Pick who fights.** Right-click one of your people and pick **On alarm: fight** or **On alarm: hide**. Their character panel shows which one they do. **Make jailer** in the picture comes from my Recruit mod.
+**4. Pick who fights.** Right-click one of your people and pick **On alarm: fight**, **On alarm: hide** or **On alarm: ignore**. Someone who ignores it keeps working. Their character panel shows what they do. **Make jailer** in the picture comes from my Recruit mod.
 
 ![On alarm: hide in the right-click menu](images/ab_4_pick.jpg)
 
@@ -69,6 +69,7 @@ You can change how good someone has to be to fight, turn off turret duty and the
 - It calls people who are near a building of yours. Squads out travelling keep going, and join in if they come home while the bell rings.
 - A fighter keeps the backpack on if the bolts for their crossbow don't fit anywhere else, or if their only weapon is in it.
 - No houses? Workers stay where they are, but keep out of the fight.
+- More than one town? Everyone stays in their own. A mine or farm without a house or gate uses the closest town, if it isn't too far away.
 - If you give someone an order during the alarm, the bell leaves them alone until the all clear.
 - People who are knocked out, in bed or carrying someone are called when they're free again.
 - **Ring the all clear before you remove the mod.** Otherwise jobs stay switched off, and you have to turn them on yourself.

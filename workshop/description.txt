@@ -15,7 +15,8 @@ Ring a bell when raiders come. Your fighters go to the turrets and the gate, and
 [*][b]Calls the whole base.[/b] Everyone near one of your buildings drops what they're doing. Squads out travelling keep going.
 [*][b]Fighters take their posts.[/b] Up to half of them go to your turrets. The rest stand inside the gate closest to the enemy.
 [*][b]Everyone else hides.[/b] They run into your houses and stay there.
-[*][b]You can pick who fights.[/b] Right-click someone and choose fight or hide.
+[*][b]You can pick who fights.[/b] Right-click someone and choose fight, hide or ignore. Whoever ignores the bell keeps working.
+[*][b]More than one town?[/b] Everyone stays in their own. Nobody walks across the map to hide.
 [/list]
 
 [h2]How to start[/h2]

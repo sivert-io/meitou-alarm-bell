@@ -3,8 +3,8 @@ using Meitou.Simulation.Network;
 
 namespace AlarmBell;
 
-// What someone does when the bell rings. Auto: decided by how good they are in a fight
-public enum BellRole : byte { Auto, Fight, Hide }
+// What someone does when the bell rings. Auto: decided by how good they are in a fight. Ignore: goes on as if it never rang
+public enum BellRole : byte { Auto, Fight, Hide, Ignore }
 
 public sealed record RingCommand(bool On) : SimCommand, IPausedCommand;
 
@@ -29,7 +29,7 @@ sealed class RoleCodec : ICommandCodec<RoleCommand>
     {
         var who = new CharacterId(reader.ReadInt32(), reader.ReadInt32());
         var role = (BellRole)reader.ReadByte();
-        if (role > BellRole.Hide) throw new InvalidDataException("Unknown alarm bell role.");
+        if (role > BellRole.Ignore) throw new InvalidDataException("Unknown alarm bell role.");
         return new RoleCommand(who, role) { Tick = tick };
     }
 }
