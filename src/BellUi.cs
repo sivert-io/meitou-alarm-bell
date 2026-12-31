@@ -59,6 +59,7 @@ sealed class BellUi(ModContext context) : IUiExtension
     static BellRole Does(CharacterSnapshot c) => Picked(c) switch
     {
         BellRole.Ignore => BellRole.Ignore,
+        BellRole.Auto when Coop.Joined && BellSystem.Published.Fighters is { } fighters => fighters.Contains(c.LastingId.Value) ? BellRole.Fight : BellRole.Hide,
         var picked => Rules.Fights(picked, Rules.CombatLevel(c.StoredSkills)) ? BellRole.Fight : BellRole.Hide,
     };
 

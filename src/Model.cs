@@ -37,5 +37,8 @@ sealed class RoleCodec : ICommandCodec<RoleCommand>
 // What the interface shows, replaced whole whenever it changes. Called: who the bell called, and if they fight
 sealed record BellView(bool Ringing, int Fighting, int Hiding, IReadOnlyDictionary<ulong, BellRole> Picked, IReadOnlyDictionary<ulong, bool> Called)
 {
+    // On a server: everyone who fights when it's up to their skills. A player's game only knows the skills of the people they have selected
+    public IReadOnlySet<ulong>? Fighters { get; init; }
+
     public static readonly BellView Quiet = new(false, 0, 0, new Dictionary<ulong, BellRole>(), new Dictionary<ulong, bool>());
 }

@@ -16,7 +16,7 @@ namespace AlarmBell;
 // Their own switches, and where they stood if they had no work, are kept and given back at the all clear. Whoever comes home during the alarm is
 // called too, and so is someone who was knocked out once they're up. An order the player gives meanwhile is left alone. Each base looks after
 // itself, so nobody walks to a town at the other end of the map
-sealed class BellSystem(PopulationSystem? population, string folder) : ITickSystem, IModSaveData, IWorldReady, IPausedCommandHandler
+sealed class BellSystem(PopulationSystem? population, string folder) : ITickSystem, IModSaveData, IWorldReady, IPausedCommandHandler, ISnapshotSource
 {
     const int CheckEveryTicks = 60;
     const int LookEveryTicks = 10;      // often enough to notice an order of the player's
@@ -64,6 +64,11 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
 
     sealed record House(string Site, Vector3 Inside, Vector3 Outside);
 
+    object? ISnapshotSource.Publish(World world) => Coop<BellView>.Send(Published);
+
+    // On a player's side of a shared game
+    internal static void Receive(WorldSnapshot snapshot) => Coop<BellView>.Receive(snapshot, got => (Published, Ringing) = (got, got.Ringing));
+
     public void Ready(World world, bool fromSave)
     {
         _nextCheck = 0;
@@ -75,6 +80,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
     public void SlowWorld(World world)
     {
         Test(world);
+        if (Coop.Server(world) && world.Tick % 60 == 0) FindFighters(world);
         if (world.Tick % LookEveryTicks == 0)
         {
             if (_ringing) KeepPosts(world);
@@ -480,7 +486,17 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
     static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.X, a.Z), new Vector2(b.X, b.Z));
 
     void Publish() => Published = new BellView(_ringing, _called.Values.Count(c => c.Fights), _called.Values.Count(c => !c.Fights), new Dictionary<ulong, BellRole>(_picked),
-        _called.ToDictionary(c => c.Key, c => c.Value.Fights));
+        _called.ToDictionary(c => c.Key, c => c.Value.Fights)) { Fighters = _fighters };
+
+    HashSet<ulong>? _fighters;
+
+    void FindFighters(World world)
+    {
+        var now = People(world).Where(p => Rules.Fights(BellRole.Auto, p.Level)).Select(p => p.Lasting).ToHashSet();
+        if (_fighters?.SetEquals(now) == true) return;
+        _fighters = now;
+        Publish();
+    }
 
     public void Write(Stream stream)
     {

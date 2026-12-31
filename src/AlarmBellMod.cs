@@ -17,7 +17,9 @@ public sealed class AlarmBellMod : IMod
         context.AddSettings(Settings);
         context.RegisterCommand("alarmbell.ring", new RingCodec());
         context.RegisterCommand("alarmbell.role", new RoleCodec());
+        context.RegisterSnapshotExtra("alarmbell.view", new SharedCodec<BellView>());
         context.AddSystem("alarmbell", build => new BellSystem(build.Find<PopulationSystem>(), context.Folder), SystemAnchor.End);
+        context.AddFrame(frame => BellSystem.Receive(frame.Snapshot));
         AppDomain.CurrentDomain.SetData("sivert.alarmbell.ringing", (Func<bool>)(() => BellSystem.Ringing));
         var ui = new BellUi(context);
         ui.Attach();
