@@ -54,9 +54,9 @@ Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Ken
 
 ![Four workers waiting inside a house](images/ab_3_hiding.jpg)
 
-**4. Pick who fights.** Right-click one of your people and pick **On alarm: fight**, **On alarm: hide** or **On alarm: ignore**. Someone who ignores it keeps working. Their character panel shows what they do. **Make jailer** in the picture comes from my Recruit mod.
+**4. Pick who fights.** Right-click one of your people and pick **On alarm: fight**, **On alarm: hide** or **On alarm: ignore**. Someone who ignores it keeps working. Their character panel shows what they do.
 
-![On alarm: hide in the right-click menu](images/ab_4_pick.jpg)
+![On alarm: hide and On alarm: ignore in the right-click menu](images/ab_4_pick.jpg)
 
 **5. Ring the all clear.** Press **N** again, or click **All clear**, and everyone goes back to work. You get a message when there are no enemies left near your base.
 
