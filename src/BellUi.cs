@@ -52,7 +52,7 @@ sealed class BellUi(ModContext context) : IUiExtension
         });
     }
 
-    static bool Mine(CharacterSnapshot? c) => c is { IsPlayer: true, Imprisoned: false, Animal: false } && c.Body is not { Dead: true };
+    static bool Mine(CharacterSnapshot? c) => c is { IsPlayer: true, Imprisoned: false, Animal: false } && c.Body is not { Dead: true } && !Coop.Theirs(c);
 
     static BellRole Picked(CharacterSnapshot c) => BellSystem.Published.Picked.GetValueOrDefault(c.LastingId.Value);
 

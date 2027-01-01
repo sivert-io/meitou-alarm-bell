@@ -81,7 +81,7 @@ sealed class Backpacks(PopulationSystem? population)
             {
                 _bags.Remove(owner);
                 bool ours = bag.Item is { } item && people.Values.Any(p => p.Cold.Inventory?.Items.Contains(item) == true);
-                if (!ours) world.PostAll($"Alarm bell: {bag.Owner}'s backpack is gone.");
+                if (!ours) Clan.Post(world, $"Alarm bell: {bag.Owner}'s backpack is gone.");
                 continue;
             }
             bag.Item = lying.Item;
@@ -121,7 +121,7 @@ sealed class Backpacks(PopulationSystem? population)
     void Leave(World world, ulong owner, Bag bag)
     {
         _bags.Remove(owner);
-        world.PostAll($"Alarm bell: {bag.Owner}'s backpack is still on the ground at your base.");
+        Clan.Post(world, $"Alarm bell: {bag.Owner}'s backpack is still on the ground at your base.");
     }
 
     static bool Ours(CharacterCold cold, GroundItem lying) =>

@@ -12,11 +12,17 @@ using Meitou.Simulation.Population;
 
 namespace AlarmBell;
 
+// One simulation side for each clan
+sealed class BellClans(Func<BellSystem> make) : PerClan<BellView>(make), IModSaveData, IPausedCommandHandler
+{
+    protected override object Send(List<(int Clan, BellView View)> all) => Coop<BellView>.Send(all);
+}
+
 // While the bell rings, everyone at the base has their jobs off and one order: a turret, a place by the gate, or a place indoors (with Passive on).
 // Their own switches, and where they stood if they had no work, are kept and given back at the all clear. Whoever comes home during the alarm is
 // called too, and so is someone who was knocked out once they're up. An order the player gives meanwhile is left alone. Each base looks after
 // itself, so nobody walks to a town at the other end of the map
-sealed class BellSystem(PopulationSystem? population, string folder) : ITickSystem, IModSaveData, IWorldReady, IPausedCommandHandler, ISnapshotSource
+sealed class BellSystem(PopulationSystem? population, string folder) : IModSaveData, IClanBrain<BellView>
 {
     const int CheckEveryTicks = 60;
     const int LookEveryTicks = 10;      // often enough to notice an order of the player's
@@ -40,6 +46,17 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
 
     // For my other mods, which leave people alone while it rings
     internal static volatile bool Ringing;
+    static volatile IReadOnlySet<int> _clans = new HashSet<int>();
+
+    // On a server: whether that clan's bell rings
+    internal static bool RingsFor(int clan) => _clans.Contains(clan);
+
+    static void Say(bool on)
+    {
+        Ringing = on;
+        var clans = new HashSet<int>(_clans);
+        if (on ? clans.Add(Clan.Faction) : clans.Remove(Clan.Faction)) _clans = clans;
+    }
     long _nextCheck, _lastEnemy;
 
     // Someone the bell has called: what they had before, and the order they got
@@ -64,16 +81,27 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
 
     sealed record House(string Site, Vector3 Inside, Vector3 Outside);
 
-    object? ISnapshotSource.Publish(World world) => Coop<BellView>.Send(Published);
+    public BellView Shown => Published;
+
+    object IClanBrain<BellView>.Blank => BellView.Quiet;
+
+    object IClanBrain<BellView>.Screen
+    {
+        get => Shown;
+        set => Put((BellView)value);
+    }
 
     // On a player's side of a shared game
-    internal static void Receive(WorldSnapshot snapshot) => Coop<BellView>.Receive(snapshot, got => (Published, Ringing) = (got, got.Ringing));
+    internal static void Receive(WorldSnapshot snapshot) => Coop<BellView>.Receive(snapshot, Put);
+
+    static void Put(BellView got) => (Published, Ringing) = (got, got.Ringing);
 
     public void Ready(World world, bool fromSave)
     {
         _nextCheck = 0;
         _lastEnemy = world.Tick;
-        Ringing = _ringing;
+        if (Clan.First) _clans = new HashSet<int>();
+        Say(_ringing);
         Publish();
     }
 
@@ -111,22 +139,22 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
             _backpacks.Pause();
             _lastEnemy = world.Tick;
             _nextCheck = world.Tick + CheckEveryTicks;
-            Ringing = true;
+            Say(true);
             if (!Call(world))
             {
                 _ringing = false;
-                world.PostAll("Alarm bell: there's nobody to call near your buildings.");
+                Clan.Post(world, "Alarm bell: there's nobody to call near your buildings.");
             }
         }
         else AllClear(world);
-        Ringing = _ringing;
+        Say(_ringing);
         Publish();
     }
 
     void Pick(World world, RoleCommand command)
     {
-        if (!world.Characters.TryResolveNext(command.Who, out int slot) || world.Characters.Cold(slot) is not { IsPlayer: true } cold
-            || cold.Faction != world.Player.Faction) return;
+        if (!world.Characters.TryResolveNext(command.Who, out int slot) || Clan.Ours(world, slot) is not { IsPlayer: true } cold
+            || cold.Faction != Clan.Faction) return;
         ulong id = world.LastingIds.GetOrGive(command.Who).Value;
         if (command.Role == BellRole.Auto) _picked.Remove(id);
         else _picked[id] = command.Role;
@@ -146,7 +174,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
     // Calls everyone at the base who isn't called yet, and gives the order again to those who lost it by being knocked out. False: nobody is there
     bool Call(World world)
     {
-        var buildings = world.Buildings.All.Where(b => b.Complete && b.Owner == world.Player.Faction).OrderBy(b => b.Id, StringComparer.Ordinal).ToList();
+        var buildings = world.Buildings.All.Where(b => b.Complete && b.Owner == Clan.Faction).OrderBy(b => b.Id, StringComparer.Ordinal).ToList();
         var fresh = new List<Person>();
         var again = new List<Person>();
         foreach (var person in People(world))
@@ -234,7 +262,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
             }
             if (called is { Fights: true, BagSeen: false } && AlarmBellMod.Settings.DropBackpacks)
             {
-                buildings ??= world.Buildings.All.Where(b => b.Complete && b.Owner == world.Player.Faction).ToList();
+                buildings ??= world.Buildings.All.Where(b => b.Complete && b.Owner == Clan.Faction).ToList();
                 if (buildings.Exists(b => Flat(b.Position, person.Position) < BagRange))
                 {
                     called.BagSeen = true;
@@ -288,7 +316,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
         var table = world.Characters;
         for (int slot = 0; slot < table.HighWater; slot++)
         {
-            if (table.Cold(slot) is not { IsPlayer: true, DiedTick: < 0, IsImprisoned: false } cold || cold.Faction != world.Player.Faction) continue;
+            if (Clan.Ours(world, slot) is not { IsPlayer: true, DiedTick: < 0, IsImprisoned: false } cold || cold.Faction != Clan.Faction) continue;
             if (SquadRegistry.IsAnimal(cold) || cold.SlaveState != 0 || !Led(world, cold)) continue;
             var id = table.IdOf(slot);
             yield return new Person(slot, id, cold, world.LastingIds.GetOrGive(id).Value, table.Next[slot].Position, Level(cold));
@@ -460,7 +488,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
         for (int slot = 0; slot < table.HighWater; slot++)
         {
             if (table.Cold(slot) is not { IsPlayer: false, DiedTick: < 0, InSomething: HeldState.None } cold || cold.Medical is { Incapacitated: true }) continue;
-            if (!CharacterFacts.HostileToPlayer(relations, world.Player.Faction, cold.Faction, false)) continue;
+            if (!CharacterFacts.HostileToPlayer(relations, Clan.Faction, cold.Faction, false)) continue;
             var at = table.Next[slot].Position;
             float distance = buildings.Min(b => Flat(b.Position, at));
             if (distance < best) (best, found) = (distance, at);
@@ -470,7 +498,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
 
     void Remind(World world)
     {
-        var buildings = world.Buildings.All.Where(b => b.Complete && b.Owner == world.Player.Faction).ToList();
+        var buildings = world.Buildings.All.Where(b => b.Complete && b.Owner == Clan.Faction).ToList();
         if (NearestEnemy(world, buildings) is not null)
         {
             _lastEnemy = world.Tick;
@@ -479,7 +507,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
         else if (!_reminded && world.Tick - _lastEnemy > QuietTicks)
         {
             _reminded = true;
-            world.PostAll("Alarm bell: no enemies near your base. Ring it again to send everyone back to work.");
+            Clan.Post(world, "Alarm bell: no enemies near your base. Ring it again to send everyone back to work.");
         }
     }
 
@@ -582,7 +610,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : ITickSyst
     {
         using var log = new StreamWriter(Path.Combine(folder, "base.txt"));
         log.WriteLine($"doors known {world.Fixtures.Doors is not null}");
-        foreach (var b in world.Buildings.All.Where(b => b.Owner == world.Player.Faction))
+        foreach (var b in world.Buildings.All.Where(b => b.Owner == Clan.Faction))
         {
             var doors = world.Fixtures.DoorsByBuilding[b.Id].ToList();
             bool gun = population?.Data?.Db.Find(b.Record)?.GetReferences("gun turret").Count > 0;
