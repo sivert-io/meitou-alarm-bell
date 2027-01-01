@@ -28,7 +28,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : IModSaveD
     const int LookEveryTicks = 10;      // often enough to notice an order of the player's
     const float AtPost = 60;
     const int MostSent = 5;
-    const float BaseRange = 1500;       // this close to one of your buildings counts as at the base
+    public const float BaseRange = 1500;       // this close to one of your buildings counts as at the base
     const float FarHouse = 6000;        // buildings without a house or gate, like a mine, belong to a base up to this far away
     const float EnemyRange = 4000;
     const int PerHouse = 12;
@@ -111,6 +111,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : IModSaveD
         if (Coop.Server(world) && world.Tick % 60 == 0) FindFighters(world);
         if (world.Tick % LookEveryTicks == 0)
         {
+            if (_backpacks.Any) _backpacks.Watch(world);
             if (_ringing) KeepPosts(world);
             else if (_backpacks.Any) _backpacks.Fetch(world, People(world).ToDictionary(p => p.Lasting, p => (p.Slot, p.Cold, Free(p.Cold))));
         }
@@ -187,7 +188,7 @@ sealed class BellSystem(PopulationSystem? population, string folder) : IModSaveD
             }
             else if (free && _picked.GetValueOrDefault(person.Lasting) != BellRole.Ignore && buildings.Exists(b => Flat(b.Position, person.Position) < BaseRange)) fresh.Add(person);
         }
-        if (fresh.Count + again.Count == 0) return _called.Count > 0;
+        if (fresh.Count + again.Count == 0 || buildings.Count == 0) return _called.Count > 0;     // no finished building left: nowhere to send them
 
         foreach (var person in fresh)
         {
@@ -270,6 +271,8 @@ sealed class BellSystem(PopulationSystem? population, string folder) : IModSaveD
                 }
             }
             if (called.WasDown) continue;       // just back up, with an order of the game's own: Call gives them a place first
+            // Getting up or stumbling is an order of the game's own, not the player's
+            if (person.Cold.OrderQueue.Front?.Row is TaskType.GetUp or TaskType.ForceGetUp or TaskType.Aoeu or TaskType.StumbleTaskForced or TaskType.GetOutOfBed) continue;
             if (person.Cold.OrderQueue.Front is not null)
             {
                 if (!Ours(person.Cold, called)) called.Released = true;
@@ -453,6 +456,11 @@ sealed class BellSystem(PopulationSystem? population, string folder) : IModSaveD
     {
         foreach (var person in People(world))
             if (_called.TryGetValue(person.Lasting, out var called)) GiveBack(world, person.Slot, person.Cold, called, walkBack: !_backpacks.Waiting(person.Lasting));
+        // Those in a cage, enslaved or under someone else's orders get their switches back too, or they'd stay passive for good
+        var seen = People(world).Select(p => p.Lasting).ToHashSet();
+        foreach (var (lasting, called) in _called)
+            if (!seen.Contains(lasting) && world.Characters.TryResolveNext(world.LastingIds.Find(new LastingId(lasting)), out int slot)
+                && Clan.Ours(world, slot) is { IsPlayer: true, DiedTick: < 0 } cold) Restore(cold, called);
         _called.Clear();
     }
 
@@ -462,14 +470,19 @@ sealed class BellSystem(PopulationSystem? population, string folder) : IModSaveD
         bool ours = Ours(cold, called);
         if (ours) PlayerOrders.Stop(world, slot, cold);
 
+        Restore(cold, called);
+
+        if (walkBack && called.Idle && !called.Released && cold.OrderQueue.Front is null && Free(cold)) world.GiveOrder(world.Characters.IdOf(slot), TaskType.MoveCusOrdered, point: called.Stood);
+    }
+
+    static void Restore(CharacterCold cold, Called called)
+    {
         // A switch the player changed during the alarm stays the way they set it
         var kept = cold.Orders & Switches;
         const CharacterOrders jobs = CharacterOrders.Jobs | CharacterOrders.AllJobsOff;
         if ((kept & jobs) == (called.Given & jobs)) kept = kept & ~jobs | called.Before & jobs;
         if ((kept & CharacterOrders.Passive) == (called.Given & CharacterOrders.Passive)) kept = kept & ~CharacterOrders.Passive | called.Before & CharacterOrders.Passive;
         cold.Orders = cold.Orders & ~Switches | kept;
-
-        if (walkBack && called.Idle && !called.Released && cold.OrderQueue.Front is null && Free(cold)) world.GiveOrder(world.Characters.IdOf(slot), TaskType.MoveCusOrdered, point: called.Stood);
     }
 
     // Sets the switches the bell needs. Fighters keep nothing on that would stop them, hiders are Passive

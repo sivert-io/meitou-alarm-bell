@@ -15,6 +15,7 @@ namespace AlarmBell;
 sealed class Backpacks(PopulationSystem? population)
 {
     const int MostTries = 5;
+    const float Far = BellSystem.BaseRange * 2;      // nobody crosses the map for a backpack: they fetch it once they're back
     const float SameSpot = 40;      // a loaded save's bag is the one of its kind lying this close to where it was put down
 
     // A bag on the ground, by its owner's lasting id. Idle: they had no work, so they walk back to where they stood
@@ -27,6 +28,7 @@ sealed class Backpacks(PopulationSystem? population)
         public Vector3 Stood;
         public int Tries;
         public ItemInstance? Item;      // not saved
+        public bool Lost;               // the game cleared it away
     }
 
     readonly Dictionary<ulong, Bag> _bags = [];
@@ -70,13 +72,52 @@ sealed class Backpacks(PopulationSystem? population)
 
     static bool IsKit(ItemInstance item) => item.ItemFunction is ItemInfo.FirstAidKitFunction or ItemInfo.RobotKitFunction;
 
+    // The game clears away what lies on the ground once everyone has left the area. Then the owner gets their bag back, as if they took it along
+    public void Watch(World world)
+    {
+        foreach (var (owner, bag) in _bags.OrderBy(b => b.Key).ToList())
+        {
+            if (!bag.Lost)
+            {
+                var lying = Find(world, bag);
+                if (lying is not null) bag.Item = lying.Item;
+                if (lying is not null || bag.Item is null || Someone(world, bag)) continue;
+                bag.Lost = true;
+            }
+            if (!world.Characters.TryResolveNext(world.LastingIds.Find(new LastingId(owner)), out int slot) || Clan.Ours(world, slot) is not { Inventory: { } inventory } cold) continue;
+            _bags.Remove(owner);
+            if (inventory.Backpack is null && InventoryCommands.TryWearBag(inventory, bag.Item!, cold))
+            {
+                if (population?.Data is { } data) CharacterRefresh.Refresh(data, cold, CharacterRefreshKind.Equipment);
+            }
+            else HeldItems.DropAhead(world, slot, bag.Item!);
+        }
+    }
+
+    // Whether someone has the bag now, or a player's people are close enough to have picked it up
+    static bool Someone(World world, Bag bag)
+    {
+        var table = world.Characters;
+        for (int slot = 0; slot < table.HighWater; slot++)
+        {
+            if (table.Cold(slot) is not { } cold || !table.TryResolveNext(table.IdOf(slot), out _)) continue;
+            if (cold.IsPlayer && Flat(table.Next[slot].Position, bag.At) < BellSystem.BaseRange || cold.Inventory?.Items.Contains(bag.Item!) == true) return true;
+        }
+        return false;
+    }
+
+    static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new(a.X, a.Z), new(b.X, b.Z));
+
+    static GroundItem? Find(World world, Bag bag) => bag.Item is { } known ? Lying(world, known) : world.GroundItems.All.Where(g => g.Item.Record == bag.Record && Vector3.Distance(g.Position, bag.At) < SameSpot)
+        .MinBy(g => Vector3.Distance(g.Position, bag.At));
+
     // After the all clear: everyone who can walks to their bag and puts it back on
     public void Fetch(World world, IReadOnlyDictionary<ulong, (int Slot, CharacterCold Cold, bool Free)> people)
     {
         foreach (var (owner, bag) in _bags.OrderBy(b => b.Key).ToList())
         {
-            var lying = bag.Item is { } known ? Lying(world, known) : world.GroundItems.All.Where(g => g.Item.Record == bag.Record && Vector3.Distance(g.Position, bag.At) < SameSpot)
-                .MinBy(g => Vector3.Distance(g.Position, bag.At));
+            if (bag.Lost) continue;
+            var lying = Find(world, bag);
             if (lying is null)
             {
                 _bags.Remove(owner);
@@ -107,6 +148,7 @@ sealed class Backpacks(PopulationSystem? population)
                 continue;
             }
             if (person.Cold.OrderQueue.Front is not null) continue;      // on their way, or doing something the player asked for
+            if (Flat(world.Characters.Next[person.Slot].Position, lying.Position) > Far) continue;
             if (bag.Tries++ < MostTries) world.GiveOrder(world.Characters.IdOf(person.Slot), TaskType.MoveCusOrdered, point: lying.Position);
             else Leave(world, owner, bag);
         }
